@@ -211,6 +211,42 @@ which updates `.env` and the secret. While the app is in Testing, that's every
 This repository's workflow logs are public, so a run prints neither the
 calories nor whether it marked the task done. See [PRIVACY.md](PRIVACY.md).
 
+## Workouts from Fitbit
+
+`fitbit_workouts.py` keeps a comment on a task with totals for one type of
+workout, and marks the task done for today once you've had one today. For a
+Core Tabata task that counts core training sessions over 30 minutes:
+
+```
+python3 fitbit_workouts.py --task ID_OR_LINK --type CORE_TRAINING --longer-than 30
+```
+
+```
+💪 Core training, over 30 min
+Sessions: 12 since 19 Nov 2026, 5 in the last 30 days
+Total: 7 h 24 min, 4,308 kcal
+Average: 37 min, 359 kcal, 126 bpm
+Last: Tue 1 Dec, 37 min, 362 kcal, 126 bpm
+```
+
+Only the workouts of that type that lasted over `--longer-than` minutes,
+pauses not included, count, both for the totals and for the task. That
+leaves out the short sessions the Fitbit sometimes records. The type is the
+one Google Health gives the workout: `CORE_TRAINING`, `RUNNING`,
+`STRENGTH_TRAINING`, `TABATA_WORKOUT` and so on. Without `--longer-than`,
+every workout of the type counts.
+
+A workout counts for the day it started on, in your Todoist timezone. The task
+is marked done by the same rules as for the calories: only while today's
+occurrence is open, and not when you've done it ahead or it was completed
+today already. Every run reads all your workouts again, so the totals follow
+workouts you edit or delete in the app.
+
+It uses the same Google sign-in and secrets as the calories, and runs as the
+second step of the same workflow, so a workout is ticked within about an hour
+of the Fitbit syncing it. A workout that syncs after the day's last run isn't
+ticked: the next run checks the new day.
+
 ## Tests
 
 ```

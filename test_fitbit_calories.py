@@ -5,6 +5,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -272,7 +273,7 @@ class GoogleHealthTest(unittest.TestCase):
         calls = []
 
         def http_json(method, url, headers, data=None):
-            body = data.decode()
+            body = data.decode() if data else None
             calls.append((url, headers, body))
             if url == fitbit_calories.TOKEN_URL:
                 return {"access_token": "access", "expires_in": 3599}
@@ -319,6 +320,27 @@ class GoogleHealthTest(unittest.TestCase):
         )
         self.assertEqual(json.loads(calls[2][2])["pageToken"], "next")
         self.assertEqual(len(calls), 3)  # the access token is fetched once
+
+    def test_reads_every_workout(self):
+        pages = [
+            {"dataPoints": [{"name": "a", "exercise": {"exerciseType": "RUNNING"}}, {"name": "b"}], "nextPageToken": "next"},
+            {"dataPoints": [{"exercise": {"exerciseType": "CORE_TRAINING"}}]},
+        ]
+        calls, patch = self.fake_http(pages)
+        with patch:
+            result = GoogleHealth("id", "secret", "refresh").exercises()
+        self.assertEqual(result, [{"exerciseType": "RUNNING"}, {"exerciseType": "CORE_TRAINING"}])
+
+        url, headers, body = calls[1]
+        parsed = urllib.parse.urlparse(url)
+        self.assertEqual(parsed.path, "/v4/users/me/dataTypes/exercise/dataPoints")
+        self.assertEqual(headers["Authorization"], "Bearer access")
+        self.assertIsNone(body)
+        query = urllib.parse.parse_qs(parsed.query)
+        self.assertEqual(query["pageSize"], ["25"])  # the most a page of workouts holds
+        self.assertTrue(query["filter"][0].startswith("exercise.interval.civil_start_time >= "))
+        self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlparse(calls[2][0]).query)["pageToken"], ["next"])
+        self.assertEqual(len(calls), 3)
 
     def test_an_expired_refresh_token_says_what_to_do(self):
         def http_json(*args, **kwargs):

@@ -101,6 +101,21 @@ class GoogleHealth:
                 return result
             body["pageToken"] = page["nextPageToken"]
 
+    def exercises(self) -> list[dict]:
+        """Every workout ever recorded, as the API's `exercise` objects, the
+        latest first. The API filters workouts by time only, not by type."""
+        url = f"{HEALTH_URL}/users/me/dataTypes/exercise/dataPoints"
+        headers = {"Authorization": f"Bearer {self.access_token()}"}
+        # 25 is the most a page of workouts holds.
+        query = {"filter": 'exercise.interval.civil_start_time >= "2000-01-01"', "pageSize": 25}
+        result = []
+        while True:
+            page = http_json("GET", f"{url}?{urllib.parse.urlencode(query)}", headers) or {}
+            result += [p["exercise"] for p in page.get("dataPoints", []) if "exercise" in p]
+            if not page.get("nextPageToken"):
+                return result
+            query["pageToken"] = page["nextPageToken"]
+
 
 def civil(day: date) -> dict:
     """Midnight starting `day`, as a CivilDateTime."""
