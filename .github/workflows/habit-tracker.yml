@@ -1,3 +1,4 @@
+
 name: Habit tracker
 
 on:
@@ -33,11 +34,3 @@ jobs:
         env:
           TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
         run: python3 habit_tracker.py ${{ inputs.dry_run && '--dry-run' || '' }}
-
-      # Each account runs even if the one before it failed, as long as the
-      # tests passed.
-      - name: Update habit stats for lu
-        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
-        env:
-          TODOIST_API_TOKEN_LU: ${{ secrets.TODOIST_API_TOKEN_LU }}
-        run: python3 habit_tracker.py --account lu ${{ inputs.dry_run && '--dry-run' || '' }}
