@@ -34,3 +34,4 @@ jobs:
         env:
           TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
         run: python3 habit_tracker.py ${{ inputs.dry_run && '--dry-run' || '' }}
+ 
